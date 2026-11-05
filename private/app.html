@@ -2151,7 +2151,7 @@ COXA SOBRE COXA 8,79 KG</textarea>
       const { atacadoHTML, validadeHTML } = resolverDadosExtras(item);
       const estilos = calcularEstiloTitulo(item.descricao, item.caracteristica, formato);
       const precoEstilos = calcularEstiloPreco(item.inteiro, formato);
-      const imgFundo = (formato === 'a4_land') ? '/assets/bg-landscape.png' : '/assets/bg-portrait.png';
+      const imgFundo = (formato === 'a4_land' || formato === '2a5') ? '/assets/bg-landscape.png' : '/assets/bg-portrait.png';
       return `
         <div class="poster-item ${ehPreImpresso ? '' : 'show-artwork'}" data-idx="${idx}">
           <div class="bg-artwork">
@@ -2187,7 +2187,7 @@ COXA SOBRE COXA 8,79 KG</textarea>
       return `
         <div class="poster-item ${ehPreImpresso ? '' : 'show-artwork'}" data-idx="${idx}">
           <div class="bg-artwork">
-            <img src="/assets/bg-portrait.png" alt="Fundo Rede Xereta" class="bg-img-artwork">
+            <img src="/assets/bg-landscape.png" alt="Fundo Rede Xereta" class="bg-img-artwork">
           </div>
           <div class="poster-content">
             <div class="title-container drag-item" data-drag="titulo" title="Clique e arraste para posicionar o título">
@@ -2405,7 +2405,7 @@ COXA SOBRE COXA 8,79 KG</textarea>
 
   function carregarPosicoes() {
     try {
-      const salvo = localStorage.getItem('cartazes_posicoes_v2');
+      const salvo = localStorage.getItem('cartazes_posicoes_v3');
       if (salvo) {
         const parsed = JSON.parse(salvo);
         const resultado = {};
@@ -2420,7 +2420,7 @@ COXA SOBRE COXA 8,79 KG</textarea>
 
   function salvarPosicoes() {
     try {
-      localStorage.setItem('cartazes_posicoes_v2', JSON.stringify(configPosicoes));
+      localStorage.setItem('cartazes_posicoes_v3', JSON.stringify(configPosicoes));
       const toast = document.getElementById('toastAvisoPosicoes');
       if (toast) {
         toast.textContent = '✅ Posições salvas com sucesso! Ficarão fixas.';
@@ -2602,7 +2602,7 @@ COXA SOBRE COXA 8,79 KG</textarea>
 
   function salvarPosicoesSilencioso() {
     try {
-      localStorage.setItem('cartazes_posicoes_v2', JSON.stringify(configPosicoes));
+      localStorage.setItem('cartazes_posicoes_v3', JSON.stringify(configPosicoes));
       const toast = document.getElementById('dragSavedToast');
       if (toast) {
         toast.style.display = 'flex';
