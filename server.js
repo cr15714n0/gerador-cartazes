@@ -3,11 +3,34 @@ const cookieParser = require('cookie-parser');
 const rateLimit = require('express-rate-limit');
 const helmet = require('helmet');
 const crypto = require('crypto');
+const fs = require('fs');
 const path = require('path');
 
 const app = express();
 app.set('trust proxy', 1);
 const PORT = process.env.PORT || 80;
+
+// Diretório persistente para modelos cadastrados (monte um Volume em /app/data no Easypanel)
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
+const MODELOS_DIR = path.join(DATA_DIR, 'modelos');
+const MODELOS_META = path.join(DATA_DIR, 'modelos.json');
+fs.mkdirSync(MODELOS_DIR, { recursive: true });
+
+function lerModelos() {
+  try {
+    if (!fs.existsSync(MODELOS_META)) return [];
+    const raw = fs.readFileSync(MODELOS_META, 'utf8');
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (err) {
+    console.error('Erro ao ler modelos:', err);
+    return [];
+  }
+}
+
+function salvarModelos(lista) {
+  fs.writeFileSync(MODELOS_META, JSON.stringify(lista, null, 2), 'utf8');
+}
 
 // Configurações via Variáveis de Ambiente (com fallback seguro padrão)
 const ADMIN_USER = process.env.ADMIN_USER || 'admin';
@@ -35,8 +58,8 @@ app.use(
   })
 );
 
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '25mb' }));
+app.use(express.urlencoded({ extended: true, limit: '25mb' }));
 app.use(cookieParser(SESSION_SECRET));
 app.use('/assets', express.static(path.join(__dirname, 'public', 'assets')));
 
@@ -68,6 +91,9 @@ function timingSafeCompare(a, b) {
 function requireAuth(req, res, next) {
   const sessionToken = req.signedCookies.cartazes_session;
   if (!sessionToken) {
+    if (req.path.startsWith('/api/')) {
+      return res.status(401).json({ success: false, message: 'Sessão expirada.' });
+    }
     return res.redirect('/login');
   }
 
@@ -75,6 +101,9 @@ function requireAuth(req, res, next) {
   if (!session || session.expiresAt < Date.now()) {
     if (sessionToken) activeSessions.delete(sessionToken);
     res.clearCookie('cartazes_session');
+    if (req.path.startsWith('/api/')) {
+      return res.status(401).json({ success: false, message: 'Sessão expirada.' });
+    }
     return res.redirect('/login');
   }
 
@@ -138,6 +167,100 @@ app.post('/api/logout', (req, res) => {
 // Endpoint para verificar usuário logado
 app.get('/api/me', requireAuth, (req, res) => {
   res.json({ user: req.user });
+});
+
+// Servir imagens de modelos customizados apenas para usuários autenticados
+app.use('/uploads/modelos', requireAuth, express.static(MODELOS_DIR));
+
+// Listar modelos personalizados salvos no servidor
+app.get('/api/modelos', requireAuth, (req, res) => {
+  res.json({ success: true, modelos: lerModelos() });
+});
+
+// Cadastrar novo modelo personalizado
+app.post('/api/modelos', requireAuth, (req, res) => {
+  try {
+    const { nome, formatoBase, imagemBase64 } = req.body || {};
+    const nomeLimpo = typeof nome === 'string' ? nome.trim() : '';
+
+    if (!nomeLimpo || nomeLimpo.length > 60) {
+      return res.status(400).json({ success: false, message: 'Informe um nome válido para o modelo (máximo 60 caracteres).' });
+    }
+
+    const formatosValidos = ['a4', 'a4_land', '2a5', 'a3'];
+    if (!formatosValidos.includes(formatoBase)) {
+      return res.status(400).json({ success: false, message: 'Formato base inválido.' });
+    }
+
+    if (typeof imagemBase64 !== 'string') {
+      return res.status(400).json({ success: false, message: 'Imagem do modelo não enviada.' });
+    }
+
+    const match = imagemBase64.match(/^data:image\/(png|jpeg|jpg|webp);base64,(.+)$/i);
+    if (!match) {
+      return res.status(400).json({ success: false, message: 'Formato de imagem inválido. Use PNG, JPG ou WEBP.' });
+    }
+
+    const extRaw = match[1].toLowerCase();
+    const ext = extRaw === 'jpeg' ? 'jpg' : extRaw;
+    const buffer = Buffer.from(match[2], 'base64');
+
+    if (buffer.length === 0 || buffer.length > 15 * 1024 * 1024) {
+      return res.status(400).json({ success: false, message: 'Imagem inválida ou maior que 15 MB.' });
+    }
+
+    const id = `custom_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+    const filename = `${id}.${ext}`;
+    fs.writeFileSync(path.join(MODELOS_DIR, filename), buffer);
+
+    const novoModelo = {
+      id,
+      nome: nomeLimpo,
+      formatoBase,
+      imagem: `/uploads/modelos/${filename}`,
+      criadoEm: new Date().toISOString()
+    };
+
+    const modelos = lerModelos();
+    modelos.push(novoModelo);
+    salvarModelos(modelos);
+
+    return res.status(201).json({ success: true, modelo: novoModelo });
+  } catch (err) {
+    console.error('Erro ao salvar modelo:', err);
+    return res.status(500).json({ success: false, message: 'Erro interno ao salvar modelo.' });
+  }
+});
+
+// Excluir modelo personalizado
+app.delete('/api/modelos/:id', requireAuth, (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!/^custom_[a-zA-Z0-9_-]+$/.test(id)) {
+      return res.status(400).json({ success: false, message: 'ID de modelo inválido.' });
+    }
+
+    const modelos = lerModelos();
+    const idx = modelos.findIndex((m) => m.id === id);
+    if (idx === -1) {
+      return res.status(404).json({ success: false, message: 'Modelo não encontrado.' });
+    }
+
+    const [removido] = modelos.splice(idx, 1);
+    salvarModelos(modelos);
+
+    if (removido && removido.imagem) {
+      const filePath = path.join(MODELOS_DIR, path.basename(removido.imagem));
+      if (fs.existsSync(filePath)) {
+        fs.unlinkSync(filePath);
+      }
+    }
+
+    return res.json({ success: true });
+  } catch (err) {
+    console.error('Erro ao excluir modelo:', err);
+    return res.status(500).json({ success: false, message: 'Erro interno ao excluir modelo.' });
+  }
 });
 
 // Rota Protegida: O arquivo app.html NUNCA é entregue sem login

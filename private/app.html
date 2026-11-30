@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
     :root {
       --primary: #2563eb;
@@ -1026,9 +1027,191 @@
 
     .sheet-2a5 .poster-item {
       height: 148.5mm;
-      border-bottom: 1px dashed #cbd5e1;
     }
-    .sheet-2a5 .poster-item:last-child { border-bottom: none; }
+
+    /* Linha Guia de Corte no Meio da Folha (2x A5) */
+    .cut-guide-line {
+      display: none;
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: 0;
+      border-top: 1.5px dashed #1e293b;
+      box-shadow: 0 0 0 0.6px rgba(255, 255, 255, 0.85);
+      z-index: 15;
+      pointer-events: none;
+    }
+    .sheet-2a5.show-cut-line .cut-guide-line {
+      display: block;
+    }
+    .cut-guide-scissor {
+      position: absolute;
+      left: 2mm;
+      top: -3.2mm;
+      font-size: 8.5pt;
+      line-height: 1;
+      color: #0f172a;
+      background: rgba(255, 255, 255, 0.92);
+      padding: 0.4mm 1.6mm;
+      border-radius: 2px;
+      font-family: 'Inter', sans-serif;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+
+    /* Botões de Modelo Customizado & Modal */
+    .btn-novo-modelo {
+      background: #eff6ff;
+      color: #2563eb;
+      border: 1px solid #bfdbfe;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.15s;
+    }
+    .btn-novo-modelo:hover {
+      background: #dbeafe;
+      border-color: #93c5fd;
+    }
+    .barra-modelo-custom {
+      margin-top: 6px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 11px;
+      color: #475569;
+    }
+    .btn-excluir-modelo {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #dc2626;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-excluir-modelo:hover {
+      background: #fee2e2;
+      border-color: #fca5a5;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(3px);
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-overlay.active {
+      display: flex;
+    }
+    .modal-card {
+      background: #ffffff;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 480px;
+      box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.28);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      max-height: 92vh;
+    }
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-header h3 {
+      font-size: 16px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .modal-close-btn {
+      background: none;
+      border: none;
+      font-size: 20px;
+      color: #64748b;
+      cursor: pointer;
+      line-height: 1;
+      padding: 4px;
+    }
+    .modal-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .upload-preview-box {
+      border: 2px dashed #cbd5e1;
+      border-radius: 10px;
+      background: #f8fafc;
+      min-height: 150px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      text-align: center;
+      gap: 8px;
+    }
+    .upload-preview-box img {
+      max-width: 100%;
+      max-height: 220px;
+      border-radius: 6px;
+      box-shadow: var(--shadow-sm);
+      display: none;
+    }
+    .modal-footer {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      background: #f8fafc;
+    }
+    .btn-modal-cancel {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: #334155;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .btn-modal-save {
+      background: var(--primary);
+      border: none;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 9px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .btn-modal-save:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
 
     /* Fundo Oficial da Rede Xereta */
     .bg-artwork {
@@ -1582,6 +1765,16 @@
         height: 148.4mm !important;
         border-bottom: none !important;
       }
+      .sheet-2a5.show-cut-line .cut-guide-line {
+        display: block !important;
+      }
+      .sheet-2a5:not(.show-cut-line) .cut-guide-line {
+        display: none !important;
+      }
+      .cut-guide-scissor {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
       .show-artwork .bg-artwork {
         display: block !important;
       }
@@ -1654,14 +1847,24 @@
 
       <!-- Formato de Papel -->
       <div class="form-group">
-        <label for="formatoPapel">Formato da Folha de Impressão</label>
-        <select id="formatoPapel" onchange="renderizarTudo()">
-          <option value="a4" selected>A4 Vertical (1 Cartaz)</option>
-          <option value="a4_land">A4 Horizontal / Paisagem (1 Cartaz)</option>
-          <option value="2a5">A4 com 2 folhas A5 (2 Cartazes)</option>
-          <option value="2a5_branco">A5 folha A4 branco</option>
-          <option value="a3">A3 Vertical (1 Cartaz Grande)</option>
+        <div class="form-label-row">
+          <label for="formatoPapel" style="margin-bottom: 0;">Formato / Modelo de Cartaz</label>
+          <button type="button" class="btn-novo-modelo" onclick="abrirModalNovoModelo()">+ Novo Modelo</button>
+        </div>
+        <select id="formatoPapel" onchange="onFormatoChange()">
+          <optgroup label="Modelos Padrão">
+            <option value="a4" selected>A4 Vertical (1 Cartaz)</option>
+            <option value="a4_land">A4 Horizontal / Paisagem (1 Cartaz)</option>
+            <option value="2a5">A4 com 2 folhas A5 (2 Cartazes)</option>
+            <option value="2a5_branco">A5 folha A4 branco</option>
+            <option value="a3">A3 Vertical (1 Cartaz Grande)</option>
+          </optgroup>
+          <optgroup id="optgroupModelosCustom" label="Meus Modelos Salvos" style="display: none;"></optgroup>
         </select>
+        <div id="barraModeloCustom" class="barra-modelo-custom">
+          <span>Modelo salvo no servidor</span>
+          <button type="button" class="btn-excluir-modelo" onclick="excluirModeloAtual()">🗑️ Excluir modelo</button>
+        </div>
       </div>
 
       <!-- Switch Papel Pré-Impresso -->
@@ -1672,6 +1875,18 @@
         </div>
         <label class="ios-switch">
           <input type="checkbox" id="checkPreImpresso" checked onchange="renderizarTudo()">
+          <span class="ios-slider"></span>
+        </label>
+      </div>
+
+      <!-- Switch Linha de Corte (Apenas 2x A5) -->
+      <div class="switch-card" id="cardLinhaCorte" style="display: none;">
+        <div class="switch-texts">
+          <span class="switch-title">✂️ Linha de Corte (Meio da Folha)</span>
+          <span class="switch-desc">Mostra onde cortar ao meio na folha A4 (2x A5)</span>
+        </div>
+        <label class="ios-switch">
+          <input type="checkbox" id="checkLinhaCorte" checked onchange="onToggleLinhaCorte()">
           <span class="ios-slider"></span>
         </label>
       </div>
@@ -1817,7 +2032,84 @@ COXA SOBRE COXA 8,79 KG</textarea>
 
 </div>
 
+<!-- MODAL PARA CADASTRAR NOVO MODELO -->
+<div id="modalNovoModelo" class="modal-overlay">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3>➕ Adicionar Novo Modelo</h3>
+      <button type="button" class="modal-close-btn" onclick="fecharModalNovoModelo()" title="Fechar">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group" style="margin-bottom: 0;">
+        <label for="inputNomeModelo">Nome do Modelo</label>
+        <input type="text" id="inputNomeModelo" maxlength="60" placeholder="Ex: Oferta Hortifrúti, A5 Especial...">
+      </div>
+
+      <div class="form-group" style="margin-bottom: 0;">
+        <label for="selectFormatoBaseModelo">Tamanho / Formato Base</label>
+        <select id="selectFormatoBaseModelo" onchange="atualizarVisibilidadeRecorteModal(); processarArquivoModelo();">
+          <option value="2a5">2x A5 na folha A4</option>
+          <option value="a4">A4 Vertical (1 Cartaz)</option>
+          <option value="a4_land">A4 Horizontal / Paisagem</option>
+          <option value="a3">A3 Vertical (Grande)</option>
+        </select>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 0;">
+        <label for="inputArquivoModelo">Arte de Fundo (Imagem PNG/JPG ou PDF)</label>
+        <input type="file" id="inputArquivoModelo" accept="image/png,image/jpeg,image/webp,application/pdf" onchange="onArquivoModeloChange()">
+      </div>
+
+      <div id="wrapRecorteMetadeA5" style="display: flex; align-items: flex-start; gap: 8px; background: #eff6ff; border: 1px solid #bfdbfe; padding: 9px 10px; border-radius: 8px;">
+        <input type="checkbox" id="checkRecortarMetadeA5" style="margin-top: 2px; width: auto;" onchange="processarArquivoModelo()">
+        <label for="checkRecortarMetadeA5" style="margin: 0; font-size: 11.5px; font-weight: 600; color: #1e40af; cursor: pointer; line-height: 1.35;">
+          Recortar metade superior automaticamente<br>
+          <span style="font-weight: 400; color: #3b82f6;">Marque se o PDF ou imagem enviado já tiver os 2 cartazes A5 na mesma folha A4.</span>
+        </label>
+      </div>
+
+      <div class="upload-preview-box">
+        <span id="statusProcessamentoModelo" style="font-size: 12px; color: #64748b;">
+          Selecione uma imagem (PNG, JPG) ou um arquivo PDF para visualizar aqui.
+        </span>
+        <img id="previewNovoModelo" alt="Prévia do modelo">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn-modal-cancel" onclick="fecharModalNovoModelo()">Cancelar</button>
+      <button type="button" id="btnSalvarModelo" class="btn-modal-save" onclick="salvarNovoModelo()" disabled>Salvar Modelo</button>
+    </div>
+  </div>
+</div>
+
 <script>
+  if (window.pdfjsLib) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  }
+  let modelosCustom = [];
+
+  function obterInfoFormato(valorFormato) {
+    const padroes = {
+      'a4': { id: 'a4', tipoBase: 'a4', nome: 'A4 Vertical', imgFundo: '/assets/bg-portrait.png', isCustom: false },
+      'a4_land': { id: 'a4_land', tipoBase: 'a4_land', nome: 'A4 Horizontal', imgFundo: '/assets/bg-landscape.png', isCustom: false },
+      '2a5': { id: '2a5', tipoBase: '2a5', nome: '2x A5 Vertical', imgFundo: '/assets/bg-landscape.png', isCustom: false },
+      '2a5_branco': { id: '2a5_branco', tipoBase: '2a5', nome: 'A5 folha A4 branco', imgFundo: '/assets/bg-a5-branco.png', isCustom: false },
+      'a3': { id: 'a3', tipoBase: 'a3', nome: 'A3 Vertical', imgFundo: '/assets/bg-portrait.png', isCustom: false }
+    };
+    if (padroes[valorFormato]) return padroes[valorFormato];
+
+    const custom = modelosCustom.find(m => m.id === valorFormato);
+    if (custom) {
+      return {
+        id: custom.id,
+        tipoBase: custom.formatoBase || 'a4',
+        nome: custom.nome,
+        imgFundo: custom.imagem,
+        isCustom: true
+      };
+    }
+    return padroes['a4'];
+  }
   let nivelZoomAtual = 0.62;
 
   function alterarZoom(delta) {
@@ -2011,19 +2303,20 @@ COXA SOBRE COXA 8,79 KG</textarea>
   }
 
   function calcularEstiloTitulo(desc, carac, formato) {
+    const tipo = obterInfoFormato(formato).tipoBase;
     const lenDesc = desc.length;
     const lenCarac = carac ? carac.length : 0;
     const total = lenDesc + lenCarac;
 
-    if (formato === '2a5' || formato === '2a5_branco') {
+    if (tipo === '2a5') {
       if (total > 36) return { fontTitulo: '23pt', fontCarac: '15pt' };
       if (total > 24) return { fontTitulo: '28pt', fontCarac: '18pt' };
       return { fontTitulo: '34pt', fontCarac: '22pt' };
-    } else if (formato === 'a3') {
+    } else if (tipo === 'a3') {
       if (total > 38) return { fontTitulo: '52pt', fontCarac: '32pt' };
       if (total > 24) return { fontTitulo: '64pt', fontCarac: '40pt' };
       return { fontTitulo: '78pt', fontCarac: '46pt' };
-    } else if (formato === 'a4_land') {
+    } else if (tipo === 'a4_land') {
       if (total > 36) return { fontTitulo: '32pt', fontCarac: '20pt' };
       if (total > 22) return { fontTitulo: '38pt', fontCarac: '24pt' };
       return { fontTitulo: '46pt', fontCarac: '28pt' };
@@ -2035,15 +2328,16 @@ COXA SOBRE COXA 8,79 KG</textarea>
   }
 
   function calcularEstiloPreco(inteiroStr, formato) {
+    const tipo = obterInfoFormato(formato).tipoBase;
     const digitos = inteiroStr.length;
 
-    if (formato === '2a5' || formato === '2a5_branco') {
+    if (tipo === '2a5') {
       if (digitos >= 3) return { fontInt: '95pt', fontVirg: '55pt', fontDec: '55pt', fontCifrao: '20pt', topCifrao: '14mm' };
       return { fontInt: '130pt', fontVirg: '75pt', fontDec: '75pt', fontCifrao: '26pt', topCifrao: '9mm' };
-    } else if (formato === 'a3') {
+    } else if (tipo === 'a3') {
       if (digitos >= 3) return { fontInt: '280pt', fontVirg: '150pt', fontDec: '150pt', fontCifrao: '48pt', topCifrao: '45mm' };
       return { fontInt: '380pt', fontVirg: '210pt', fontDec: '210pt', fontCifrao: '60pt', topCifrao: '50mm' };
-    } else if (formato === 'a4_land') {
+    } else if (tipo === 'a4_land') {
       if (digitos >= 3) return { fontInt: '140pt', fontVirg: '80pt', fontDec: '80pt', fontCifrao: '28pt', topCifrao: '22mm' };
       return { fontInt: '190pt', fontVirg: '110pt', fontDec: '110pt', fontCifrao: '38pt', topCifrao: '24mm' };
     } else {
@@ -2136,24 +2430,30 @@ COXA SOBRE COXA 8,79 KG</textarea>
 
   function renderizarTudo() {
     const formato = document.getElementById('formatoPapel').value;
+    const infoFormato = obterInfoFormato(formato);
+    const tipoBase = infoFormato.tipoBase;
+    const nomeFormato = infoFormato.nome;
     const ehPreImpresso = document.getElementById('checkPreImpresso').checked;
+    const checkCorte = document.getElementById('checkLinhaCorte');
+    const mostrarLinhaCorte = checkCorte ? checkCorte.checked : true;
+
+    const cardLinhaCorte = document.getElementById('cardLinhaCorte');
+    if (cardLinhaCorte) {
+      cardLinhaCorte.style.display = (tipoBase === '2a5') ? 'flex' : 'none';
+    }
+    const barraCustom = document.getElementById('barraModeloCustom');
+    if (barraCustom) {
+      barraCustom.style.display = infoFormato.isCustom ? 'flex' : 'none';
+    }
+
     const container = document.getElementById('previewContainer');
     container.innerHTML = '';
-
-    const formatoLabels = {
-      'a4': 'A4 Vertical',
-      'a4_land': 'A4 Horizontal',
-      '2a5': '2x A5 Vertical',
-      '2a5_branco': 'A5 folha A4 branco',
-      'a3': 'A3 Vertical'
-    };
-    const nomeFormato = formatoLabels[formato] || formato;
 
     const templateCartazPadrao = (item, idx) => {
       const { atacadoHTML, validadeHTML } = resolverDadosExtras(item);
       const estilos = calcularEstiloTitulo(item.descricao, item.caracteristica, formato);
       const precoEstilos = calcularEstiloPreco(item.inteiro, formato);
-      const imgFundo = (formato === '2a5_branco') ? '/assets/bg-a5-branco.png' : ((formato === 'a4_land' || formato === '2a5') ? '/assets/bg-landscape.png' : '/assets/bg-portrait.png');
+      const imgFundo = infoFormato.imgFundo;
       return `
         <div class="poster-item ${ehPreImpresso ? '' : 'show-artwork'}" data-idx="${idx}">
           <div class="bg-artwork">
@@ -2187,7 +2487,7 @@ COXA SOBRE COXA 8,79 KG</textarea>
       const { atacadoHTML, validadeHTML } = resolverDadosExtras(item);
       const estilos = calcularEstiloTitulo(item.descricao, item.caracteristica, fmt);
       const precoEstilos = calcularEstiloPreco(item.inteiro, fmt);
-      const bgImg = (fmt === '2a5_branco') ? '/assets/bg-a5-branco.png' : '/assets/bg-landscape.png';
+      const bgImg = infoFormato.imgFundo;
       return `
         <div class="poster-item ${ehPreImpresso ? '' : 'show-artwork'}" data-idx="${idx}">
           <div class="bg-artwork">
@@ -2221,7 +2521,7 @@ COXA SOBRE COXA 8,79 KG</textarea>
 
     let totalFolhas = 0;
 
-    if (formato === '2a5' || formato === '2a5_branco') {
+    if (tipoBase === '2a5') {
       let filaA5 = [];
       catalogoProdutos.forEach((prod, idx) => {
         for (let c = 0; c < prod.copias; c++) {
@@ -2251,14 +2551,15 @@ COXA SOBRE COXA 8,79 KG</textarea>
           <div class="artboard-card">
             <div class="artboard-tag">Folha ${totalFolhas} • ${nomeFormato}</div>
             <div class="scale-wrapper" style="zoom: ${nivelZoomAtual};">
-              <div class="sheet-page sheet-2a5">
+              <div class="sheet-page sheet-2a5 ${mostrarLinhaCorte ? 'show-cut-line' : ''}">
                 ${innerFolha}
+                <div class="cut-guide-line"><span class="cut-guide-scissor">✂ CORTE AQUI</span></div>
               </div>
             </div>
           </div>
           <div class="copias-control-box">
             <div style="font-size: 11px; font-weight: 800; color: #2563eb; text-align: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px;">
-              ${formato === '2a5_branco' ? 'FOLHA A4 (2x A5 BRANCO)' : 'FOLHA A4 (2x A5)'}
+              ${formato === '2a5_branco' ? 'FOLHA A4 (2x A5 BRANCO)' : (infoFormato.isCustom ? nomeFormato.toUpperCase() : 'FOLHA A4 (2x A5)')}
             </div>
             ${controlesHTML}
           </div>
@@ -2268,8 +2569,8 @@ COXA SOBRE COXA 8,79 KG</textarea>
 
     } else {
       let classeFolha = 'sheet-a4';
-      if (formato === 'a4_land') classeFolha = 'sheet-a4-land';
-      if (formato === 'a3') classeFolha = 'sheet-a3';
+      if (tipoBase === 'a4_land') classeFolha = 'sheet-a4-land';
+      if (tipoBase === 'a3') classeFolha = 'sheet-a3';
 
       catalogoProdutos.forEach((prod, idx) => {
         if (prod.copias <= 0) return;
@@ -2339,6 +2640,7 @@ COXA SOBRE COXA 8,79 KG</textarea>
   }
 
   function ajustarTamanhoFolhaImpressao(formato) {
+    const tipo = obterInfoFormato(formato).tipoBase;
     let styleTag = document.getElementById('print-page-style');
     if (!styleTag) {
       styleTag = document.createElement('style');
@@ -2346,9 +2648,9 @@ COXA SOBRE COXA 8,79 KG</textarea>
       document.head.appendChild(styleTag);
     }
 
-    if (formato === 'a3') {
+    if (tipo === 'a3') {
       styleTag.innerHTML = `@page { size: A3 portrait; margin: 0; }`;
-    } else if (formato === 'a4_land') {
+    } else if (tipo === 'a4_land') {
       styleTag.innerHTML = `@page { size: A4 landscape; margin: 0; }`;
     } else {
       styleTag.innerHTML = `@page { size: A4 portrait; margin: 0; }`;
@@ -2418,6 +2720,19 @@ COXA SOBRE COXA 8,79 KG</textarea>
 
   let configPosicoes = carregarPosicoes();
 
+  function obterPosicaoPadraoFormato(formato) {
+    const tipo = obterInfoFormato(formato).tipoBase;
+    return posicoesPadrao[formato] || posicoesPadrao[tipo] || posicoesPadrao.a4;
+  }
+
+  function obterConfigPosicao(formato) {
+    const base = obterPosicaoPadraoFormato(formato);
+    if (!configPosicoes[formato]) {
+      configPosicoes[formato] = Object.assign({}, base);
+    }
+    return Object.assign({}, base, configPosicoes[formato]);
+  }
+
   function carregarPosicoes() {
     try {
       const salvo = localStorage.getItem('cartazes_posicoes_v4');
@@ -2426,6 +2741,11 @@ COXA SOBRE COXA 8,79 KG</textarea>
         const resultado = {};
         for (const fmt in posicoesPadrao) {
           resultado[fmt] = Object.assign({}, posicoesPadrao[fmt], parsed[fmt] || {});
+        }
+        for (const fmt in parsed) {
+          if (!resultado[fmt] && parsed[fmt] && typeof parsed[fmt] === 'object') {
+            resultado[fmt] = Object.assign({}, parsed[fmt]);
+          }
         }
         return resultado;
       }
@@ -2450,7 +2770,7 @@ COXA SOBRE COXA 8,79 KG</textarea>
   function restaurarPosicoesPadrao() {
     const formato = document.getElementById('formatoPapel').value;
     if (confirm('Deseja restaurar as posições padrão originais deste formato?')) {
-      configPosicoes[formato] = Object.assign({}, posicoesPadrao[formato]);
+      configPosicoes[formato] = Object.assign({}, obterPosicaoPadraoFormato(formato));
       salvarPosicoes();
       construirPainelAjustes();
       gerarCssPosicionamento();
@@ -2459,7 +2779,7 @@ COXA SOBRE COXA 8,79 KG</textarea>
 
   function atualizarPosicao(prop, valor) {
     const formato = document.getElementById('formatoPapel').value;
-    if (!configPosicoes[formato]) configPosicoes[formato] = Object.assign({}, posicoesPadrao[formato]);
+    if (!configPosicoes[formato]) configPosicoes[formato] = Object.assign({}, obterPosicaoPadraoFormato(formato));
     configPosicoes[formato][prop] = parseFloat(valor);
     const badge = document.getElementById(`badge-val-${prop}`);
     if (badge) badge.textContent = `${valor} mm`;
@@ -2470,9 +2790,8 @@ COXA SOBRE COXA 8,79 KG</textarea>
 
   function stepPosicao(prop, delta) {
     const formato = document.getElementById('formatoPapel').value;
-    const atual = (configPosicoes[formato] && configPosicoes[formato][prop] !== undefined)
-      ? configPosicoes[formato][prop]
-      : posicoesPadrao[formato][prop];
+    const conf = obterConfigPosicao(formato);
+    const atual = conf[prop];
     const novo = Math.round((atual + delta) * 10) / 10;
     atualizarPosicao(prop, novo);
   }
@@ -2491,10 +2810,11 @@ COXA SOBRE COXA 8,79 KG</textarea>
 
   function gerarCssPosicionamento() {
     const formato = document.getElementById('formatoPapel').value;
-    const p = (configPosicoes && configPosicoes[formato]) ? configPosicoes[formato] : posicoesPadrao[formato];
+    const tipo = obterInfoFormato(formato).tipoBase;
+    const p = obterConfigPosicao(formato);
 
     let css = '';
-    if (formato === '2a5' || formato === '2a5_branco') {
+    if (tipo === '2a5') {
       css = `
         .sheet-2a5 .title-container { top: ${p.tituloTop}mm !important; }
         .sheet-2a5 .price-box-a5 { top: ${p.precoTop}mm !important; }
@@ -2503,7 +2823,7 @@ COXA SOBRE COXA 8,79 KG</textarea>
         .sheet-2a5 .validade-center { bottom: ${p.validadeBottom}mm !important; right: ${p.validadeRight}mm !important; }
         .sheet-2a5 .extra-info-left { bottom: ${p.atacadoBottom}mm !important; left: ${p.atacadoLeft}mm !important; }
       `;
-    } else if (formato === 'a4_land') {
+    } else if (tipo === 'a4_land') {
       css = `
         .sheet-a4-land .title-container { top: ${p.tituloTop}mm !important; }
         .sheet-a4-land .price-box { top: ${p.precoTop}mm !important; }
@@ -2512,7 +2832,7 @@ COXA SOBRE COXA 8,79 KG</textarea>
         .sheet-a4-land .validade-center { bottom: ${p.validadeBottom}mm !important; right: ${p.validadeRight}mm !important; }
         .sheet-a4-land .extra-info-left { bottom: ${p.atacadoBottom}mm !important; left: ${p.atacadoLeft}mm !important; }
       `;
-    } else if (formato === 'a3') {
+    } else if (tipo === 'a3') {
       css = `
         .sheet-a3 .title-container { top: ${p.tituloTop}mm !important; }
         .sheet-a3 .price-box { top: ${p.precoTop}mm !important; }
@@ -2561,33 +2881,34 @@ COXA SOBRE COXA 8,79 KG</textarea>
     const container = document.getElementById('controlesAjusteDinamicos');
     if (!container) return;
     const formato = document.getElementById('formatoPapel').value;
-    const p = (configPosicoes && configPosicoes[formato]) ? configPosicoes[formato] : posicoesPadrao[formato];
+    const tipo = obterInfoFormato(formato).tipoBase;
+    const p = obterConfigPosicao(formato);
 
     let html = '';
 
     // Grupo 1: Título
     html += `
       <div class="ajuste-grupo-header">🏷️ Título do Produto</div>
-      ${gerarLinhaControle('tituloTop', 'Altura do Título (Top)', 5, (formato === '2a5' || formato === '2a5_branco' ? 80 : 200), 1, p.tituloTop)}
+      ${gerarLinhaControle('tituloTop', 'Altura do Título (Top)', 5, (tipo === '2a5' ? 80 : 200), 1, p.tituloTop)}
     `;
 
     // Grupo 2: Preço & R$
     html += `
       <div class="ajuste-grupo-header" style="margin-top: 8px;">💰 Preço e Cifrão (R$)</div>
-      ${gerarLinhaControle('precoTop', 'Altura do Preço (Top)', 10, (formato === '2a5' || formato === '2a5_branco' ? 120 : 300), 1, p.precoTop)}
+      ${gerarLinhaControle('precoTop', 'Altura do Preço (Top)', 10, (tipo === '2a5' ? 120 : 300), 1, p.precoTop)}
       ${gerarLinhaControle('cifraoMarginRight', 'Espaço do R$ até o Número', 0, 20, 0.5, p.cifraoMarginRight)}
     `;
 
     // Grupo 3: Unidade (cada / kg)
     html += `<div class="ajuste-grupo-header" style="margin-top: 8px;">📦 Unidade (cada / kg)</div>`;
-    if (formato === '2a5' || formato === '2a5_branco') {
+    if (tipo === '2a5') {
       html += `
         ${gerarLinhaControle('unidadeMarginTop', 'Abaixo dos Centavos (Top)', 0, 30, 0.5, p.unidadeMarginTop)}
         ${gerarLinhaControle('unidadeMarginLeft', 'Deslocamento Direita (Left)', 0, 35, 0.5, p.unidadeMarginLeft)}
       `;
     } else {
       html += `
-        ${gerarLinhaControle('unidadeTop', 'Altura da Unidade (Top)', 20, (formato === 'a3' ? 360 : 280), 1, p.unidadeTop)}
+        ${gerarLinhaControle('unidadeTop', 'Altura da Unidade (Top)', 20, (tipo === 'a3' ? 360 : 280), 1, p.unidadeTop)}
         ${gerarLinhaControle('unidadeRight', 'Posição Direita (Right)', 0, 100, 1, p.unidadeRight)}
       `;
     }
@@ -2643,13 +2964,14 @@ COXA SOBRE COXA 8,79 KG</textarea>
       if (!sheet) return;
 
       const formato = document.getElementById('formatoPapel').value;
+      const tipoBase = obterInfoFormato(formato).tipoBase;
       if (!configPosicoes[formato]) {
-        configPosicoes[formato] = Object.assign({}, posicoesPadrao[formato]);
+        configPosicoes[formato] = Object.assign({}, obterPosicaoPadraoFormato(formato));
       }
 
       const tipo = targetEl.getAttribute('data-drag');
       const sheetRect = sheet.getBoundingClientRect();
-      const sheetWidthMm = (formato === 'a4_land' || formato === 'a3') ? 297 : 210;
+      const sheetWidthMm = (tipoBase === 'a4_land' || tipoBase === 'a3') ? 297 : 210;
       const pxPorMm = sheetRect.width / sheetWidthMm;
 
       dragAtivo = {
@@ -2694,20 +3016,21 @@ COXA SOBRE COXA 8,79 KG</textarea>
     const deltaX = (e.clientX - dragAtivo.startX) / dragAtivo.pxPorMm;
     const deltaY = (e.clientY - dragAtivo.startY) / dragAtivo.pxPorMm;
     const formato = dragAtivo.formato;
+    const tipoBase = obterInfoFormato(formato).tipoBase;
     const init = dragAtivo.initialConfig;
     const conf = configPosicoes[formato];
 
     let textoHud = '';
 
     if (dragAtivo.tipo === 'titulo') {
-      const maxTop = (formato === '2a5' || formato === '2a5_branco' ? 80 : 200);
+      const maxTop = (tipoBase === '2a5' ? 80 : 200);
       const novo = Math.round(Math.max(5, Math.min(maxTop, init.tituloTop + deltaY)) * 10) / 10;
       conf.tituloTop = novo;
       textoHud = `↕️ Título: ${novo} mm`;
       sincronizarControleSidebar('tituloTop', novo);
 
     } else if (dragAtivo.tipo === 'preco') {
-      const maxTop = (formato === '2a5' || formato === '2a5_branco' ? 120 : 300);
+      const maxTop = (tipoBase === '2a5' ? 120 : 300);
       const novo = Math.round(Math.max(10, Math.min(maxTop, init.precoTop + deltaY)) * 10) / 10;
       conf.precoTop = novo;
       textoHud = `↕️ Preço: ${novo} mm`;
@@ -2721,7 +3044,7 @@ COXA SOBRE COXA 8,79 KG</textarea>
       sincronizarControleSidebar('cifraoMarginRight', novo);
 
     } else if (dragAtivo.tipo === 'unidade') {
-      if (formato === '2a5' || formato === '2a5_branco') {
+      if (tipoBase === '2a5') {
         const novoTop = Math.round(Math.max(0, Math.min(40, init.unidadeMarginTop + deltaY)) * 10) / 10;
         const novoLeft = Math.round(Math.max(0, Math.min(45, init.unidadeMarginLeft + deltaX)) * 10) / 10;
         conf.unidadeMarginTop = novoTop;
@@ -2730,7 +3053,7 @@ COXA SOBRE COXA 8,79 KG</textarea>
         sincronizarControleSidebar('unidadeMarginTop', novoTop);
         sincronizarControleSidebar('unidadeMarginLeft', novoLeft);
       } else {
-        const maxTop = (formato === 'a3' ? 380 : 290);
+        const maxTop = (tipoBase === 'a3' ? 380 : 290);
         const novoTop = Math.round(Math.max(10, Math.min(maxTop, init.unidadeTop + deltaY)) * 10) / 10;
         const novoRight = Math.round(Math.max(0, Math.min(120, init.unidadeRight - deltaX)) * 10) / 10;
         conf.unidadeTop = novoTop;
@@ -2850,12 +3173,310 @@ COXA SOBRE COXA 8,79 KG</textarea>
     restaurarAposImpressao();
   });
 
+  /* ========================================================
+     LINHA DE CORTE (2x A5) & MODELOS PERSONALIZADOS NO SERVIDOR
+     ======================================================== */
+  function carregarPreferenciaLinhaCorte() {
+    const check = document.getElementById('checkLinhaCorte');
+    if (!check) return;
+    try {
+      const salvo = localStorage.getItem('cartazes_linha_corte');
+      check.checked = (salvo === null) ? true : (salvo === 'true');
+    } catch (e) {
+      check.checked = true;
+    }
+  }
+
+  function onToggleLinhaCorte() {
+    const check = document.getElementById('checkLinhaCorte');
+    if (!check) return;
+    try {
+      localStorage.setItem('cartazes_linha_corte', check.checked ? 'true' : 'false');
+    } catch (e) {}
+    renderizarTudo();
+  }
+
+  function onFormatoChange() {
+    const formato = document.getElementById('formatoPapel').value;
+    const info = obterInfoFormato(formato);
+    if (info.isCustom) {
+      const checkPre = document.getElementById('checkPreImpresso');
+      if (checkPre && checkPre.checked) {
+        checkPre.checked = false;
+      }
+    }
+    renderizarTudo();
+  }
+
+  function atualizarSelectModelos() {
+    const optgroup = document.getElementById('optgroupModelosCustom');
+    const select = document.getElementById('formatoPapel');
+    if (!optgroup || !select) return;
+
+    const valorAnterior = select.value;
+    optgroup.innerHTML = '';
+
+    if (modelosCustom.length === 0) {
+      optgroup.style.display = 'none';
+      return;
+    }
+
+    optgroup.style.display = '';
+    const nomesBase = {
+      'a4': 'A4 Vertical',
+      'a4_land': 'A4 Paisagem',
+      '2a5': '2x A5',
+      'a3': 'A3'
+    };
+
+    modelosCustom.forEach(m => {
+      const opt = document.createElement('option');
+      opt.value = m.id;
+      opt.textContent = `${m.nome} (${nomesBase[m.formatoBase] || m.formatoBase})`;
+      optgroup.appendChild(opt);
+    });
+
+    if ([...select.options].some(o => o.value === valorAnterior)) {
+      select.value = valorAnterior;
+    }
+  }
+
+  async function carregarModelosCustom() {
+    try {
+      const res = await fetch('/api/modelos');
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.success && Array.isArray(data.modelos)) {
+        modelosCustom = data.modelos;
+        atualizarSelectModelos();
+        renderizarTudo();
+      }
+    } catch (e) {
+      console.warn('Não foi possível carregar modelos salvos:', e);
+    }
+  }
+
+  let imagemProcessadaModal = null;
+
+  function abrirModalNovoModelo() {
+    imagemProcessadaModal = null;
+    document.getElementById('inputNomeModelo').value = '';
+    document.getElementById('selectFormatoBaseModelo').value = '2a5';
+    document.getElementById('inputArquivoModelo').value = '';
+    document.getElementById('checkRecortarMetadeA5').checked = false;
+    document.getElementById('previewNovoModelo').style.display = 'none';
+    document.getElementById('previewNovoModelo').src = '';
+    document.getElementById('statusProcessamentoModelo').textContent = 'Selecione uma imagem (PNG, JPG) ou um arquivo PDF para visualizar aqui.';
+    document.getElementById('btnSalvarModelo').disabled = true;
+    atualizarVisibilidadeRecorteModal();
+    document.getElementById('modalNovoModelo').classList.add('active');
+  }
+
+  function fecharModalNovoModelo() {
+    document.getElementById('modalNovoModelo').classList.remove('active');
+  }
+
+  function atualizarVisibilidadeRecorteModal() {
+    const base = document.getElementById('selectFormatoBaseModelo').value;
+    const wrap = document.getElementById('wrapRecorteMetadeA5');
+    if (wrap) {
+      wrap.style.display = (base === '2a5') ? 'flex' : 'none';
+    }
+  }
+
+  function onArquivoModeloChange() {
+    const input = document.getElementById('inputArquivoModelo');
+    const file = input.files && input.files[0];
+    if (!file) return;
+
+    const nomeInput = document.getElementById('inputNomeModelo');
+    if (!nomeInput.value.trim()) {
+      nomeInput.value = file.name.replace(/\.[^/.]+$/, '').slice(0, 60);
+    }
+
+    const base = document.getElementById('selectFormatoBaseModelo').value;
+    const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+    if (base === '2a5' && isPdf) {
+      document.getElementById('checkRecortarMetadeA5').checked = true;
+    }
+
+    processarArquivoModelo(true);
+  }
+
+  function renderizarImagemNoCanvasFinal(sourceCanvasOrImg, larguraOrig, alturaOrig, recortarMetadeSuperior) {
+    const larguraAlvo = 1800;
+    const alturaUtilOrig = recortarMetadeSuperior ? Math.floor(alturaOrig / 2) : alturaOrig;
+    const escala = Math.min(1, larguraAlvo / larguraOrig);
+    const wFinal = Math.max(1, Math.round(larguraOrig * escala));
+    const hFinal = Math.max(1, Math.round(alturaUtilOrig * escala));
+
+    const outCanvas = document.createElement('canvas');
+    outCanvas.width = wFinal;
+    outCanvas.height = hFinal;
+    const ctx = outCanvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, wFinal, hFinal);
+    ctx.drawImage(sourceCanvasOrImg, 0, 0, larguraOrig, alturaUtilOrig, 0, 0, wFinal, hFinal);
+    return outCanvas.toDataURL('image/png');
+  }
+
+  async function processarArquivoModelo(autoDetectarImagemAlta = false) {
+    const input = document.getElementById('inputArquivoModelo');
+    const file = input.files && input.files[0];
+    if (!file) return;
+
+    const statusEl = document.getElementById('statusProcessamentoModelo');
+    const previewEl = document.getElementById('previewNovoModelo');
+    const btnSalvar = document.getElementById('btnSalvarModelo');
+    const base = document.getElementById('selectFormatoBaseModelo').value;
+    const checkRecorte = document.getElementById('checkRecortarMetadeA5');
+
+    btnSalvar.disabled = true;
+    imagemProcessadaModal = null;
+    previewEl.style.display = 'none';
+    statusEl.textContent = '⏳ Processando arquivo em alta resolução...';
+
+    try {
+      const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+
+      if (isPdf) {
+        if (!window.pdfjsLib) {
+          throw new Error('Biblioteca PDF.js não carregada. Verifique sua conexão ou envie como PNG/JPG.');
+        }
+        const arrayBuffer = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        const page = await pdf.getPage(1);
+
+        const viewportBase = page.getViewport({ scale: 1 });
+        const escala = Math.max(1.5, Math.min(4, 1800 / viewportBase.width));
+        const viewport = page.getViewport({ scale: escala });
+
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(viewport.width);
+        canvas.height = Math.round(viewport.height);
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        await page.render({ canvasContext: ctx, viewport }).promise;
+
+        const recortar = (base === '2a5' && checkRecorte.checked);
+        imagemProcessadaModal = renderizarImagemNoCanvasFinal(canvas, canvas.width, canvas.height, recortar);
+      } else {
+        const dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(new Error('Falha ao ler arquivo de imagem.'));
+          reader.readAsDataURL(file);
+        });
+
+        const img = await new Promise((resolve, reject) => {
+          const el = new Image();
+          el.onload = () => resolve(el);
+          el.onerror = () => reject(new Error('Arquivo não é uma imagem válida.'));
+          el.src = dataUrl;
+        });
+
+        if (autoDetectarImagemAlta && base === '2a5' && img.height > img.width * 1.15) {
+          checkRecorte.checked = true;
+        }
+        const recortar = (base === '2a5' && checkRecorte.checked);
+        imagemProcessadaModal = renderizarImagemNoCanvasFinal(img, img.width, img.height, recortar);
+      }
+
+      previewEl.src = imagemProcessadaModal;
+      previewEl.style.display = 'block';
+      statusEl.textContent = '✅ Arte pronta! Confira a prévia abaixo e clique em Salvar Modelo.';
+      btnSalvar.disabled = false;
+    } catch (err) {
+      console.error(err);
+      statusEl.textContent = '❌ ' + (err.message || 'Não foi possível processar este arquivo.');
+    }
+  }
+
+  async function salvarNovoModelo() {
+    const nome = document.getElementById('inputNomeModelo').value.trim();
+    const formatoBase = document.getElementById('selectFormatoBaseModelo').value;
+    const btnSalvar = document.getElementById('btnSalvarModelo');
+
+    if (!nome) {
+      alert('Informe um nome para identificar o modelo.');
+      document.getElementById('inputNomeModelo').focus();
+      return;
+    }
+    if (!imagemProcessadaModal) {
+      alert('Selecione um arquivo PDF ou Imagem válido primeiro.');
+      return;
+    }
+
+    btnSalvar.disabled = true;
+    const textoOriginal = btnSalvar.textContent;
+    btnSalvar.textContent = 'Salvando...';
+
+    try {
+      const res = await fetch('/api/modelos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nome, formatoBase, imagemBase64: imagemProcessadaModal })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || 'Erro ao salvar modelo.');
+      }
+
+      modelosCustom.push(data.modelo);
+      atualizarSelectModelos();
+
+      const select = document.getElementById('formatoPapel');
+      select.value = data.modelo.id;
+
+      const checkPre = document.getElementById('checkPreImpresso');
+      if (checkPre) checkPre.checked = false;
+
+      fecharModalNovoModelo();
+      renderizarTudo();
+    } catch (err) {
+      alert(err.message || 'Erro ao enviar modelo para o servidor.');
+    } finally {
+      btnSalvar.disabled = false;
+      btnSalvar.textContent = textoOriginal;
+    }
+  }
+
+  async function excluirModeloAtual() {
+    const select = document.getElementById('formatoPapel');
+    const formato = select.value;
+    const info = obterInfoFormato(formato);
+    if (!info.isCustom) return;
+
+    if (!confirm(`Deseja realmente excluir o modelo "${info.nome}" do servidor?`)) return;
+
+    try {
+      const res = await fetch(`/api/modelos/${encodeURIComponent(info.id)}`, {
+        method: 'DELETE'
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || 'Erro ao excluir modelo.');
+      }
+
+      modelosCustom = modelosCustom.filter(m => m.id !== info.id);
+      atualizarSelectModelos();
+      select.value = info.tipoBase || 'a4';
+      renderizarTudo();
+    } catch (err) {
+      alert(err.message || 'Não foi possível excluir o modelo.');
+    }
+  }
+
   window.onload = () => {
     carregarUsuario();
+    carregarPreferenciaLinhaCorte();
     atualizarListaDeTexto();
     gerarCssPosicionamento();
     construirPainelAjustes();
     inicializarMotorDrag();
+    carregarModelosCustom();
   };
 </script>
 
