@@ -1045,20 +1045,6 @@
     .sheet-2a5.show-cut-line .cut-guide-line {
       display: block;
     }
-    .cut-guide-scissor {
-      position: absolute;
-      left: 2mm;
-      top: -3.2mm;
-      font-size: 8.5pt;
-      line-height: 1;
-      color: #0f172a;
-      background: rgba(255, 255, 255, 0.92);
-      padding: 0.4mm 1.6mm;
-      border-radius: 2px;
-      font-family: 'Inter', sans-serif;
-      font-weight: 700;
-      letter-spacing: 0.3px;
-    }
 
     /* Botões de Modelo Customizado & Modal */
     .btn-novo-modelo {
@@ -1770,10 +1756,6 @@
       }
       .sheet-2a5:not(.show-cut-line) .cut-guide-line {
         display: none !important;
-      }
-      .cut-guide-scissor {
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
       }
       .show-artwork .bg-artwork {
         display: block !important;
@@ -2553,7 +2535,7 @@ COXA SOBRE COXA 8,79 KG</textarea>
             <div class="scale-wrapper" style="zoom: ${nivelZoomAtual};">
               <div class="sheet-page sheet-2a5 ${mostrarLinhaCorte ? 'show-cut-line' : ''}">
                 ${innerFolha}
-                <div class="cut-guide-line"><span class="cut-guide-scissor">✂ CORTE AQUI</span></div>
+                <div class="cut-guide-line"></div>
               </div>
             </div>
           </div>
