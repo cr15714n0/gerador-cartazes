@@ -1913,12 +1913,12 @@
           <span id="badgeContadorProdutos" class="badge-counter">2 produtos</span>
         </div>
         <div class="textarea-wrapper">
-          <textarea id="textoProdutos" oninput="atualizarListaDeTexto()" placeholder="ARROZ TIO JOÃO *5KG* 24,90 CADA
-COXA SOBRE COXA 8,79 KG">BEBIDA LÁCTEA YOGUEDES *GARRAFÃO 900G SABORES* 5,99 CADA
+          <textarea id="textoProdutos" oninput="atualizarListaDeTexto()" placeholder="ARROZ TIO JOÃO *5KG* 24,90 CADA QT 2
+COXA SOBRE COXA 8,79 KG QT 3">BEBIDA LÁCTEA YOGUEDES *GARRAFÃO 900G SABORES* 5,99 CADA
 COXA SOBRE COXA 8,79 KG</textarea>
         </div>
         <div class="tip-box">
-          💡 <strong>Dica:</strong> Para destacar a embalagem/peso use <code>*AQUI*</code>. Se apagar a unidade (ex: <code>CADA</code> ou <code>KG</code>), ela não será impressa.
+          💡 <strong>Dica:</strong> Para destacar a embalagem/peso use <code>*AQUI*</code>. Para já definir a quantidade, coloque <code>QT 3</code> no final da linha (ex: <code>ARROZ *5KG* 24,90 CADA QT 3</code>). Se apagar a unidade (<code>CADA</code>/<code>KG</code>), ela não será impressa.
         </div>
       </div>
 
@@ -2146,6 +2146,15 @@ COXA SOBRE COXA 8,79 KG</textarea>
       descricao = texto.replace(/\*.*?\*/, '').replace(/\s+/g, ' ');
     }
 
+    let copias = 1;
+    let copiasDefinidaNaLinha = false;
+    const matchQtd = descricao.match(/\s+(?:qt|qtd|quant|quantidade)\s*[:=]?\s*(\d+)\s*$/i);
+    if (matchQtd) {
+      copias = Math.max(0, parseInt(matchQtd[1], 10));
+      copiasDefinidaNaLinha = true;
+      descricao = descricao.slice(0, matchQtd.index).trim();
+    }
+
     const regex = /^(.*?)\s+(\d+[\.,]\d{2})\s*(.*)$/i;
     const match = descricao.match(regex);
 
@@ -2158,7 +2167,8 @@ COXA SOBRE COXA 8,79 KG</textarea>
         inteiro: partes[0],
         centavos: partes[1],
         unidade: match[3] ? match[3].trim() : '',
-        copias: 1,
+        copias: copias,
+        copiasDefinidaNaLinha: copiasDefinidaNaLinha,
         customAtivo: false,
         customDataFim: '',
         customTipoEmb: '',
@@ -2190,7 +2200,12 @@ COXA SOBRE COXA 8,79 KG</textarea>
       const item = parseLinha(linha);
       if (item) {
         if (dadosAntigos[item.descricao]) {
+          const copiasDaLinha = item.copias;
+          const usouQtdNaLinha = item.copiasDefinidaNaLinha;
           Object.assign(item, dadosAntigos[item.descricao]);
+          if (usouQtdNaLinha) {
+            item.copias = copiasDaLinha;
+          }
         }
         catalogoProdutos.push(item);
       }
@@ -2259,7 +2274,9 @@ COXA SOBRE COXA 8,79 KG</textarea>
           let preco = row[2] !== undefined ? String(row[2]).replace('.', ',') : '0,00';
           if (!preco.includes(',')) preco += ',00';
           const unid = row[3] ? row[3] : '';
-          textoGerado.push(`${desc}${carac} ${preco} ${unid}`);
+          const qtdRaw = row[4] !== undefined && row[4] !== null && String(row[4]).trim() !== '' ? parseInt(row[4], 10) : NaN;
+          const qtdTxt = !isNaN(qtdRaw) && qtdRaw >= 0 ? ` QT ${qtdRaw}` : '';
+          textoGerado.push(`${desc}${carac} ${preco} ${unid}${qtdTxt}`.trim());
         }
       }
 
@@ -2273,10 +2290,10 @@ COXA SOBRE COXA 8,79 KG</textarea>
 
   function baixarExemploPlanilha() {
     const ws_data = [
-      ["Descrição", "Característica", "Preço", "Unidade"],
-      ["ARROZ TIO JOÃO", "5KG", 24.90, "cada"],
-      ["FEIJÃO CAMIL", "1KG", 7.49, "cada"],
-      ["BANANA PRATA", "", 3.99, "kg"]
+      ["Descrição", "Característica", "Preço", "Unidade", "Quantidade"],
+      ["ARROZ TIO JOÃO", "5KG", 24.90, "cada", 2],
+      ["FEIJÃO CAMIL", "1KG", 7.49, "cada", 1],
+      ["BANANA PRATA", "", 3.99, "kg", 3]
     ];
     const ws = XLSX.utils.aoa_to_sheet(ws_data);
     const wb = XLSX.utils.book_new();
